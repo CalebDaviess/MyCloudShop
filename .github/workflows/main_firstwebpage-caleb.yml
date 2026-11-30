@@ -48,6 +48,8 @@ jobs:
             .
             !azure_function
             !assessemnt brif WRIT1
+            !*.pdf
+            !*.pptx
 
   deploy:
     runs-on: ubuntu-latest
