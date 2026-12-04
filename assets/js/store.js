@@ -143,7 +143,7 @@ if (liveSearchWrap) {
 
                 html += '<div class="search-dropdown-list">';
                 items.forEach((item) => {
-                    const stockText = Number(item.stock) > 0 ? 'In Stock · Prime UK' : 'Out of Stock';
+                    const stockText = Number(item.stock) > 0 ? 'In Stock · Superb UK' : 'Out of Stock';
                     html += `
                         <a class="search-result-item" href="${escapeHtml(item.url)}" role="option">
                             <img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.name)}" loading="lazy">
@@ -218,7 +218,7 @@ if (liveSearchWrap) {
     }
 }
 
-// Live countdown timer for Lightning Deals & Prime next-day cutoff
+// Live countdown timer for Lightning Deals & Superb next-day cutoff
 const countdownElements = document.querySelectorAll('[data-deal-countdown]');
 if (countdownElements.length > 0) {
     let remainingSeconds = 4 * 3600 + 27 * 60 + 18;

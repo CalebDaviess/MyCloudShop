@@ -63,7 +63,7 @@ function site_shell_start(string $title, string $pageClass = ''): void
             <div class="header-brand-group">
                 <a class="store-brand" href="home.php" aria-label="CloudCart UK home">
                     <span class="brand-main">cloud<span>cart</span><small>.co.uk</small></span>
-                    <span class="brand-prime-tag"><i aria-hidden="true">⚡</i> prime tech</span>
+                    <span class="brand-prime-tag"><i aria-hidden="true">⚡</i> superb tech</span>
                 </a>
                 <a class="header-location" href="home.php#shop" aria-label="UK Next-Day Delivery">
                     <span class="loc-pin" aria-hidden="true">📍</span>
@@ -186,7 +186,7 @@ function site_shell_start(string $title, string $pageClass = ''): void
                 <?php foreach ($navCategories as $navCat): ?>
                     <a class="subnav-link <?= $currentCategory === $navCat ? 'is-active' : '' ?>" href="home.php?category=<?= rawurlencode($navCat) ?>#shop"><?= e($navCat) ?></a>
                 <?php endforeach; ?>
-                <span class="subnav-promise">✓ <strong>Prime Tech:</strong> Free Next-Day UK Delivery over £100 &amp; 30-Day Returns</span>
+                <span class="subnav-promise">✓ <strong>Superb Tech:</strong> Free Next-Day UK Delivery over £100 &amp; 30-Day Returns</span>
             </div>
         </nav>
     </header>

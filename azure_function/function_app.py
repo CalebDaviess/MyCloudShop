@@ -161,11 +161,15 @@ def process_order_event(
     }
 
     logging.info(
-        "Processed CloudCart order %s (%s) with %d units, total GBP %.2f.",
+        "CloudCartNewOrder accepted | event_id=%s | receipt=%s | units=%d | subtotal=GBP%.2f | vat=GBP%.2f | total=GBP%.2f | dispatch=%s (%s)",
         event_id,
         receipt["receipt_number"],
         item_count,
+        subtotal,
+        vat_included,
         total_rounded,
+        dispatch_tier,
+        receipt["estimated_dispatch"],
     )
     if low_stock_alerts:
         logging.warning(
@@ -189,8 +193,10 @@ def process_order_event(
     auth_level=func.AuthLevel.ANONYMOUS,
 )
 def health(req: func.HttpRequest) -> func.HttpResponse:
+    payload = build_health_payload()
+    logging.info("CloudCartHealth check OK | version=%s | timestamp=%s", payload["version"], payload["timestamp"])
     return func.HttpResponse(
-        json.dumps(build_health_payload()),
+        json.dumps(payload),
         status_code=200,
         mimetype="application/json",
     )
@@ -206,6 +212,7 @@ def new_order(req: func.HttpRequest) -> func.HttpResponse:
     try:
         order = req.get_json()
     except ValueError:
+        logging.warning("CloudCartNewOrder rejected invalid JSON request body.")
         return func.HttpResponse(
             json.dumps({"error": "Request body must be valid JSON."}),
             status_code=400,
@@ -213,6 +220,8 @@ def new_order(req: func.HttpRequest) -> func.HttpResponse:
         )
 
     status_code, payload = process_order_event(order)
+    if status_code >= 400:
+        logging.warning("CloudCartNewOrder validation failed (%d): %s", status_code, payload.get("error", "unknown"))
     return func.HttpResponse(
         json.dumps(payload),
         status_code=status_code,

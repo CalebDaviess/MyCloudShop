@@ -101,7 +101,7 @@ site_shell_start((string) $product['name'], 'product-page');
                     <span class="detail-price-main"><?= money($price) ?></span>
                 </div>
                 <p class="detail-rrp-line">RRP: <s><?= money((float) $meta['rrp']) ?></s> · You save <strong><?= money((float) $meta['savings']) ?></strong> (Prices include UK VAT)</p>
-                <p class="detail-prime-line"><span class="prime-tick">✓ prime</span> <strong><?= $price >= 100 ? 'FREE Next-Day UK Delivery' : 'Standard UK Delivery £4.95 (FREE over £100)' ?></strong></p>
+                <p class="detail-prime-line"><span class="prime-tick">✓ superb</span> <strong><?= $price >= 100 ? 'FREE Next-Day UK Delivery' : 'Standard UK Delivery £4.95 (FREE over £100)' ?></strong></p>
             </div>
 
             <div class="detail-specs-block">
@@ -128,7 +128,7 @@ site_shell_start((string) $product['name'], 'product-page');
 
         <aside class="detail-buy-box" aria-label="Purchase options">
             <div class="buy-box-price"><?= money($price) ?></div>
-            <p class="buy-box-prime"><span class="prime-tick">✓ prime</span> &amp; <strong>FREE Returns</strong></p>
+            <p class="buy-box-prime"><span class="prime-tick">✓ superb</span> &amp; <strong>FREE Returns</strong></p>
             <p class="buy-box-delivery">
                 FREE delivery <strong>Tomorrow</strong> on orders over £100. Order within <span data-deal-countdown>4 hrs 42 mins</span>.
             </p>

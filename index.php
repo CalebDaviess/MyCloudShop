@@ -39,13 +39,13 @@ site_shell_start('UK Tech, Computing, Gaming & Audio', 'home-page');
                     <span class="hero-timer" data-deal-countdown data-countdown-prefix="Ends in ">Ends in 05h : 42m : 18s</span>
                 </div>
                 <h1 id="hero-title">Next-Gen Tech.<br><span>Delivered Tomorrow.</span></h1>
-                <p class="hero-description">Shop flagship creator laptops, 240Hz QD-OLED monitors, spatial ANC audio, and pro esports gear — with <strong>FREE Next-Day UK Prime Delivery</strong> on orders over £100.</p>
+                <p class="hero-description">Shop flagship creator laptops, 240Hz QD-OLED monitors, spatial ANC audio, and pro esports gear — with <strong>FREE Next-Day UK Superb Delivery</strong> on orders over £100.</p>
                 <div class="hero-cta-group">
                     <a class="button button-amber" href="#shop">Shop All Tech Deals <span aria-hidden="true">→</span></a>
                     <a class="button button-glass" href="#deals">Explore Lightning Deals</a>
                 </div>
                 <div class="hero-trust-row">
-                    <span>✓ <strong>Prime UK:</strong> Free Next-Day over £100</span>
+                    <span>✓ <strong>Superb UK:</strong> Free Next-Day over £100</span>
                     <span>✓ <strong>2-Year</strong> Hardware Warranty</span>
                     <span>✓ <strong>30-Day</strong> Hassle-Free Returns</span>
                 </div>
@@ -197,7 +197,7 @@ site_shell_start('UK Tech, Computing, Gaming & Audio', 'home-page');
                         <div class="deal-claim-bar" aria-label="<?= (int) $dealMeta['claimed_pct'] ?>% claimed">
                             <div class="deal-claim-fill" style="width: <?= (int) $dealMeta['claimed_pct'] ?>%"></div>
                         </div>
-                        <p class="deal-claim-text"><?= (int) $dealMeta['claimed_pct'] ?>% claimed · <span>✓ Prime Tomorrow</span></p>
+                        <p class="deal-claim-text"><?= (int) $dealMeta['claimed_pct'] ?>% claimed · <span>✓ Superb Tomorrow</span></p>
                         <form action="cart.php" method="post">
                             <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
                             <input type="hidden" name="action" value="add">
@@ -346,7 +346,7 @@ site_shell_start('UK Tech, Computing, Gaming & Audio', 'home-page');
 
                             <div class="product-delivery-meta">
                                 <p class="prime-delivery-line">
-                                    <span class="prime-tick">✓ prime</span>
+                                    <span class="prime-tick">✓ superb</span>
                                     <strong><?= $price >= 100 ? 'FREE Delivery Tomorrow' : 'Fast UK Dispatch' ?></strong>
                                 </p>
                                 <p class="stock-note <?= $stock < 1 ? 'stock-out' : ($stock < 10 ? 'stock-low' : 'stock-ok') ?>">
