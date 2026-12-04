@@ -40,6 +40,8 @@ function site_shell_start(string $title, string $pageClass = ''): void
     $currentSearch = isset($_GET['search']) && is_string($_GET['search']) ? trim(substr($_GET['search'], 0, 80)) : '';
     $currentCategory = isset($_GET['category']) && is_string($_GET['category']) ? trim(substr($_GET['category'], 0, 60)) : '';
     $navCategories = ['Computing', 'Gaming', 'Audio', 'Wearables', 'Photography', 'Accessories', 'Home'];
+    $currentMaxPrice = isset($_GET['max_price']) && is_string($_GET['max_price']) ? trim($_GET['max_price']) : '';
+    $popularSearches = ['Laptop', 'Gaming Mouse', 'ANC Headphones', 'OLED Monitor', 'Smart Watch', '4K Drone', 'Keyboard', 'Charging Stand'];
     ?>
 <!doctype html>
 <html lang="en">
@@ -70,24 +72,64 @@ function site_shell_start(string $title, string $pageClass = ''): void
                 </a>
             </div>
 
-            <form class="header-search-bar" method="get" action="home.php" role="search">
-                <label class="header-search-category">
-                    <span class="visually-hidden">Department</span>
-                    <select name="category" aria-label="Search department">
-                        <option value="">All Tech</option>
-                        <?php foreach ($navCategories as $navCat): ?>
-                            <option value="<?= e($navCat) ?>" <?= $currentCategory === $navCat ? 'selected' : '' ?>><?= e($navCat) ?></option>
-                        <?php endforeach; ?>
-                    </select>
-                </label>
-                <label class="header-search-input">
-                    <span class="visually-hidden">Search CloudCart.co.uk</span>
-                    <input type="search" name="search" value="<?= e($currentSearch) ?>" placeholder="Search laptops, 240Hz OLED monitors, ANC headphones, gaming gear…">
-                </label>
-                <button class="header-search-submit" type="submit" aria-label="Search">
-                    <span aria-hidden="true">⌕</span>
-                </button>
-            </form>
+            <div class="header-search-wrap" data-live-search>
+                <form class="header-search-bar" method="get" action="home.php#shop" role="search">
+                    <label class="header-search-category">
+                        <span class="visually-hidden">Department</span>
+                        <select name="category" aria-label="Search department" data-search-category>
+                            <option value="">All Tech</option>
+                            <?php foreach ($navCategories as $navCat): ?>
+                                <option value="<?= e($navCat) ?>" <?= $currentCategory === $navCat ? 'selected' : '' ?>><?= e($navCat) ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </label>
+                    <label class="header-search-input">
+                        <span class="visually-hidden">Search CloudCart.co.uk</span>
+                        <input
+                            type="search"
+                            name="search"
+                            value="<?= e($currentSearch) ?>"
+                            placeholder="Search laptops, mice, 240Hz monitors, headphones, drones…"
+                            autocomplete="off"
+                            data-search-input
+                            aria-autocomplete="list"
+                            aria-controls="header-search-dropdown"
+                            aria-expanded="false"
+                        >
+                    </label>
+                    <label class="header-search-budget">
+                        <span class="visually-hidden">Max budget</span>
+                        <select name="max_price" aria-label="Maximum price" data-search-budget>
+                            <option value="">Any £</option>
+                            <option value="100" <?= $currentMaxPrice === '100' ? 'selected' : '' ?>>Under £100</option>
+                            <option value="200" <?= $currentMaxPrice === '200' ? 'selected' : '' ?>>Under £200</option>
+                            <option value="500" <?= $currentMaxPrice === '500' ? 'selected' : '' ?>>Under £500</option>
+                        </select>
+                    </label>
+                    <button class="header-search-submit" type="submit" aria-label="Search CloudCart">
+                        <span aria-hidden="true">⌕</span>
+                    </button>
+                </form>
+
+                <div class="search-dropdown" id="header-search-dropdown" role="listbox" aria-label="Search suggestions" hidden>
+                    <div class="search-dropdown-default" data-search-default>
+                        <p class="search-dropdown-heading">Popular UK Tech Searches</p>
+                        <div class="search-quick-chips">
+                            <?php foreach ($popularSearches as $term): ?>
+                                <a class="search-quick-chip" href="home.php?search=<?= rawurlencode($term) ?>#shop"><?= e($term) ?></a>
+                            <?php endforeach; ?>
+                        </div>
+                        <p class="search-dropdown-heading">Quick Price Filters</p>
+                        <div class="search-quick-chips">
+                            <a class="search-quick-chip is-budget" href="home.php?max_price=100#shop">Under £100</a>
+                            <a class="search-quick-chip is-budget" href="home.php?max_price=200#shop">Under £200</a>
+                            <a class="search-quick-chip is-budget" href="home.php?sort=price-low#shop">Lowest Price First</a>
+                            <a class="search-quick-chip is-budget" href="home.php?in_stock=1#shop">In Stock Ready to Ship</a>
+                        </div>
+                    </div>
+                    <div class="search-dropdown-results" data-search-results hidden></div>
+                </div>
+            </div>
 
             <button class="mobile-menu-toggle" type="button" aria-expanded="false" aria-controls="primary-navigation">Menu ☰</button>
 

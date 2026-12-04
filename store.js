@@ -26,11 +26,197 @@ if (menuButton && navigation) {
     });
 }
 
-document.querySelectorAll('.sort-select select').forEach((select) => {
-    select.addEventListener('change', () => {
-        select.form?.requestSubmit();
+// Graceful fallback if any remote product image ever fails to load
+document.addEventListener(
+    'error',
+    (event) => {
+        const target = event.target;
+        if (target instanceof HTMLImageElement && !target.dataset.fallbackApplied) {
+            target.dataset.fallbackApplied = '1';
+            const alt = (target.alt || '').toLowerCase();
+            if (alt.includes('charg') || alt.includes('qi2')) {
+                target.src = 'assets/hero-charger.svg';
+            } else if (alt.includes('watch')) {
+                target.src = 'assets/hero-watch.svg';
+            } else if (alt.includes('camera') || alt.includes('drone')) {
+                target.src = 'assets/hero-camera.svg';
+            } else if (alt.includes('keyboard')) {
+                target.src = 'assets/hero-keyboard.svg';
+            } else if (alt.includes('speaker')) {
+                target.src = 'assets/hero-speaker.svg';
+            } else if (alt.includes('earbud')) {
+                target.src = 'assets/hero-earbuds.svg';
+            } else if (alt.includes('lamp') || alt.includes('light')) {
+                target.src = 'assets/hero-lamp.svg';
+            } else {
+                target.src = 'assets/hero-headphones.svg';
+            }
+        }
+    },
+    true
+);
+
+// Auto-submit catalogue sort/budget/stock controls
+document.querySelectorAll('.sort-select select, .stock-toggle input').forEach((control) => {
+    control.addEventListener('change', () => {
+        control.form?.requestSubmit();
     });
 });
+
+// Live header search with popular suggestions & smart related-product fallback
+const liveSearchWrap = document.querySelector('[data-live-search]');
+if (liveSearchWrap) {
+    const searchInput = liveSearchWrap.querySelector('[data-search-input]');
+    const categorySelect = liveSearchWrap.querySelector('[data-search-category]');
+    const budgetSelect = liveSearchWrap.querySelector('[data-search-budget]');
+    const dropdown = liveSearchWrap.querySelector('#header-search-dropdown');
+    const defaultPane = liveSearchWrap.querySelector('[data-search-default]');
+    const resultsPane = liveSearchWrap.querySelector('[data-search-results]');
+
+    if (searchInput && dropdown && defaultPane && resultsPane) {
+        let debounceTimer = null;
+        let activeController = null;
+
+        const openDropdown = () => {
+            dropdown.hidden = false;
+            searchInput.setAttribute('aria-expanded', 'true');
+        };
+
+        const closeDropdown = () => {
+            dropdown.hidden = true;
+            searchInput.setAttribute('aria-expanded', 'false');
+        };
+
+        const escapeHtml = (value) =>
+            String(value)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+
+        const buildSearchUrl = (query) => {
+            const params = new URLSearchParams();
+            if (query) params.set('search', query);
+            if (categorySelect && categorySelect.value) params.set('category', categorySelect.value);
+            if (budgetSelect && budgetSelect.value) params.set('max_price', budgetSelect.value);
+            const qs = params.toString();
+            return `home.php${qs ? `?${qs}` : ''}#shop`;
+        };
+
+        const fetchSuggestions = async () => {
+            const query = searchInput.value.trim();
+            if (query.length < 2) {
+                defaultPane.hidden = false;
+                resultsPane.hidden = true;
+                resultsPane.innerHTML = '';
+                return;
+            }
+
+            if (activeController) {
+                activeController.abort();
+            }
+            activeController = new AbortController();
+
+            const params = new URLSearchParams({ q: query });
+            if (categorySelect && categorySelect.value) params.set('category', categorySelect.value);
+            if (budgetSelect && budgetSelect.value) params.set('max_price', budgetSelect.value);
+
+            try {
+                const response = await fetch(`search_suggest.php?${params.toString()}`, {
+                    credentials: 'same-origin',
+                    headers: { Accept: 'application/json' },
+                    signal: activeController.signal,
+                });
+                if (!response.ok) {
+                    return;
+                }
+                const data = await response.json();
+                const items = Array.isArray(data.items) ? data.items : [];
+
+                let html = '';
+                if (data.reason) {
+                    html += `<p class="search-dropdown-notice">${escapeHtml(data.reason)}</p>`;
+                } else {
+                    html += `<p class="search-dropdown-heading">Matching Tech (${Number(data.total || items.length)})</p>`;
+                }
+
+                html += '<div class="search-dropdown-list">';
+                items.forEach((item) => {
+                    const stockText = Number(item.stock) > 0 ? 'In Stock · Prime UK' : 'Out of Stock';
+                    html += `
+                        <a class="search-result-item" href="${escapeHtml(item.url)}" role="option">
+                            <img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.name)}" loading="lazy">
+                            <div>
+                                <strong>${escapeHtml(item.name)}</strong>
+                                <small>${escapeHtml(item.category)} · ${stockText}</small>
+                            </div>
+                            <span class="search-result-price">${escapeHtml(item.price)}</span>
+                        </a>
+                    `;
+                });
+                html += '</div>';
+
+                const allUrl = buildSearchUrl(query);
+                html += `
+                    <div class="search-dropdown-footer">
+                        <a class="search-dropdown-all" href="${escapeHtml(allUrl)}">See all ${Number(data.total || items.length)} results for “${escapeHtml(query)}” →</a>
+                    </div>
+                `;
+
+                defaultPane.hidden = true;
+                resultsPane.innerHTML = html;
+                resultsPane.hidden = false;
+                openDropdown();
+            } catch (error) {
+                if (error && error.name !== 'AbortError') {
+                    console.error('Search suggestions unavailable.', error);
+                }
+            }
+        };
+
+        const scheduleFetch = () => {
+            window.clearTimeout(debounceTimer);
+            openDropdown();
+            if (searchInput.value.trim().length < 2) {
+                defaultPane.hidden = false;
+                resultsPane.hidden = true;
+                return;
+            }
+            debounceTimer = window.setTimeout(fetchSuggestions, 180);
+        };
+
+        searchInput.addEventListener('focus', () => {
+            openDropdown();
+            if (searchInput.value.trim().length >= 2) {
+                fetchSuggestions();
+            }
+        });
+        searchInput.addEventListener('input', scheduleFetch);
+        categorySelect?.addEventListener('change', () => {
+            if (searchInput.value.trim().length >= 2) {
+                fetchSuggestions();
+            }
+        });
+        budgetSelect?.addEventListener('change', () => {
+            if (searchInput.value.trim().length >= 2) {
+                fetchSuggestions();
+            }
+        });
+
+        document.addEventListener('click', (event) => {
+            if (!liveSearchWrap.contains(event.target)) {
+                closeDropdown();
+            }
+        });
+
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape') {
+                closeDropdown();
+            }
+        });
+    }
+}
 
 // Live countdown timer for Lightning Deals & Prime next-day cutoff
 const countdownElements = document.querySelectorAll('[data-deal-countdown]');
@@ -40,13 +226,14 @@ if (countdownElements.length > 0) {
         const hrs = String(Math.floor(totalSec / 3600)).padStart(2, '0');
         const mins = String(Math.floor((totalSec % 3600) / 60)).padStart(2, '0');
         const secs = String(totalSec % 60).padStart(2, '0');
-        return `${hrs}:${mins}:${secs}`;
+        return `${hrs}h : ${mins}m : ${secs}s`;
     };
     window.setInterval(() => {
         remainingSeconds = remainingSeconds > 0 ? remainingSeconds - 1 : 4 * 3600 + 27 * 60 + 18;
         const formatted = formatTime(remainingSeconds);
         countdownElements.forEach((el) => {
-            el.textContent = formatted;
+            const prefix = el.getAttribute('data-countdown-prefix') || '';
+            el.textContent = `${prefix}${formatted}`;
         });
     }, 1000);
 }

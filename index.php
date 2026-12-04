@@ -4,13 +4,26 @@ require_once __DIR__ . '/app.php';
 $search = $_GET['search'] ?? '';
 $category = $_GET['category'] ?? '';
 $sort = $_GET['sort'] ?? 'featured';
+$maxPrice = $_GET['max_price'] ?? '';
+$inStock = !empty($_GET['in_stock']);
 $search = is_string($search) ? trim(substr($search, 0, 80)) : '';
 $category = is_string($category) ? trim(substr($category, 0, 60)) : '';
 $sort = is_string($sort) ? $sort : 'featured';
+$maxPrice = is_string($maxPrice) && is_numeric($maxPrice) && (float) $maxPrice > 0 ? (string) (int) $maxPrice : '';
 
 $allProducts = products(['sort' => 'featured']);
 $categories = array_values(array_unique(array_column($allProducts, 'category')));
-$catalogue = products(['search' => $search, 'category' => $category, 'sort' => $sort]);
+$searchResult = search_catalogue([
+    'search' => $search,
+    'category' => $category,
+    'sort' => $sort,
+    'max_price' => $maxPrice,
+    'in_stock' => $inStock,
+]);
+$catalogue = $searchResult['products'];
+$matchType = $searchResult['match_type'];
+$matchReason = $searchResult['reason'];
+$hasActiveFilters = $search !== '' || $category !== '' || $maxPrice !== '' || $inStock;
 $featuredDeals = array_slice(array_values(array_filter($allProducts, static fn(array $p): bool => (bool) $p['is_featured'])), 0, 6);
 if (count($featuredDeals) < 4) {
     $featuredDeals = array_slice($allProducts, 0, 6);
@@ -23,7 +36,7 @@ site_shell_start('UK Tech, Computing, Gaming & Audio', 'home-page');
             <div class="hero-copy-block">
                 <div class="hero-pill-row">
                     <span class="hero-live-badge"><i aria-hidden="true">⚡</i> UK TECH EVENT · UP TO 25% OFF</span>
-                    <span class="hero-timer" data-deal-countdown>Ends in 05h : 42m : 18s</span>
+                    <span class="hero-timer" data-deal-countdown data-countdown-prefix="Ends in ">Ends in 05h : 42m : 18s</span>
                 </div>
                 <h1 id="hero-title">Next-Gen Tech.<br><span>Delivered Tomorrow.</span></h1>
                 <p class="hero-description">Shop flagship creator laptops, 240Hz QD-OLED monitors, spatial ANC audio, and pro esports gear — with <strong>FREE Next-Day UK Prime Delivery</strong> on orders over £100.</p>
@@ -142,7 +155,7 @@ site_shell_start('UK Tech, Computing, Gaming & Audio', 'home-page');
                         <span>Titanium Watches</span>
                     </a>
                     <a href="home.php?category=Accessories#shop">
-                        <img src="https://images.unsplash.com/photo-1586816879360-004f5b0c51e3?auto=format&fit=crop&w=400&q=80" alt="Qi2 Fast Chargers" loading="lazy">
+                        <img src="assets/hero-charger.svg" alt="Qi2 Fast Chargers" loading="lazy">
                         <span>Qi2 Charging</span>
                     </a>
                 </div>
@@ -205,7 +218,7 @@ site_shell_start('UK Tech, Computing, Gaming & Audio', 'home-page');
                 <p class="section-eyebrow">CLOUDCART UK STOREFRONT</p>
                 <h2 id="shop-title">
                     <?php if ($search !== ''): ?>
-                        Results for “<?= e($search) ?>”
+                        <?= $matchType === 'exact' ? 'Results for' : 'Related tech for' ?> “<?= e($search) ?>”
                     <?php elseif ($category !== ''): ?>
                         <?= e($category) ?> Department
                     <?php else: ?>
@@ -221,37 +234,69 @@ site_shell_start('UK Tech, Computing, Gaming & Audio', 'home-page');
             <label class="search-field">
                 <span class="visually-hidden">Filter products</span>
                 <span class="search-icon" aria-hidden="true">⌕</span>
-                <input type="search" name="search" value="<?= e($search) ?>" placeholder="Filter by product name, spec, or category…">
+                <input type="search" name="search" value="<?= e($search) ?>" placeholder="Search by name, brand, spec, or type (e.g. mouse, laptop, headphones)…">
             </label>
             <?php if ($category !== ''): ?><input type="hidden" name="category" value="<?= e($category) ?>"><?php endif; ?>
             <label class="sort-select">
+                <span class="sort-label">Budget:</span>
+                <select name="max_price" aria-label="Maximum price">
+                    <option value="">Any Price</option>
+                    <option value="100" <?= $maxPrice === '100' ? 'selected' : '' ?>>Under £100</option>
+                    <option value="200" <?= $maxPrice === '200' ? 'selected' : '' ?>>Under £200</option>
+                    <option value="500" <?= $maxPrice === '500' ? 'selected' : '' ?>>Under £500</option>
+                </select>
+            </label>
+            <label class="sort-select">
                 <span class="sort-label">Sort by:</span>
                 <select name="sort" aria-label="Sort products">
-                    <option value="featured" <?= $sort === 'featured' ? 'selected' : '' ?>>Featured &amp; Best Sellers</option>
+                    <option value="featured" <?= $sort === 'featured' ? 'selected' : '' ?>>Best Match &amp; Featured</option>
                     <option value="price-low" <?= $sort === 'price-low' ? 'selected' : '' ?>>Price: Low to High</option>
                     <option value="price-high" <?= $sort === 'price-high' ? 'selected' : '' ?>>Price: High to Low</option>
                     <option value="name" <?= $sort === 'name' ? 'selected' : '' ?>>Name: A to Z</option>
                 </select>
             </label>
+            <label class="stock-toggle">
+                <input type="checkbox" name="in_stock" value="1" <?= $inStock ? 'checked' : '' ?>>
+                <span>In Stock</span>
+            </label>
             <button class="filter-submit" type="submit">Apply Filter</button>
-            <?php if ($search !== '' || $category !== ''): ?>
+            <?php if ($hasActiveFilters): ?>
                 <a class="filter-reset" href="home.php#shop">Clear all ✕</a>
             <?php endif; ?>
         </form>
 
         <div class="category-list" aria-label="Filter by department">
             <?php
-            $allHref = 'home.php' . ($search !== '' ? '?search=' . rawurlencode($search) : '') . '#shop';
+            $allParams = array_filter([
+                'search' => $search,
+                'sort' => $sort !== 'featured' ? $sort : '',
+                'max_price' => $maxPrice,
+                'in_stock' => $inStock ? '1' : '',
+            ]);
+            $allHref = 'home.php' . ($allParams !== [] ? '?' . http_build_query($allParams) : '') . '#shop';
             ?>
             <a class="category-chip <?= $category === '' ? 'is-selected' : '' ?>" href="<?= e($allHref) ?>" <?= $category === '' ? 'aria-current="page"' : '' ?>>All Departments (<?= count($allProducts) ?>)</a>
             <?php foreach ($categories as $itemCategory): ?>
                 <?php
-                $query = array_filter(['category' => $itemCategory, 'search' => $search, 'sort' => $sort]);
+                $query = array_filter([
+                    'category' => $itemCategory,
+                    'search' => $search,
+                    'sort' => $sort !== 'featured' ? $sort : '',
+                    'max_price' => $maxPrice,
+                    'in_stock' => $inStock ? '1' : '',
+                ]);
                 $href = 'home.php?' . http_build_query($query) . '#shop';
                 ?>
                 <a class="category-chip <?= $category === $itemCategory ? 'is-selected' : '' ?>" href="<?= e($href) ?>" <?= $category === $itemCategory ? 'aria-current="page"' : '' ?>><?= e($itemCategory) ?></a>
             <?php endforeach; ?>
         </div>
+
+        <?php if ($matchReason !== null): ?>
+            <div class="search-fallback-banner" role="status">
+                <p><strong>Smart Match:</strong> <?= e($matchReason) ?></p>
+                <a class="text-link" href="home.php#shop">Reset search →</a>
+            </div>
+        <?php endif; ?>
 
         <?php if ($catalogue === []): ?>
             <div class="empty-state">
