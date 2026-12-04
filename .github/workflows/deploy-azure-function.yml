@@ -1,20 +1,43 @@
 name: Deploy CloudCart Azure Function
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'azure_function/**'
+      - '.github/workflows/deploy-azure-function.yml'
   workflow_dispatch:
     inputs:
       function_app_name:
         description: Existing Linux Function App name (Python 3.12, Functions v4)
         required: false
-        default: Calebpython-function-cd
         type: string
 
 jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Run Azure Function unit tests
+        run: python -m unittest discover -s azure_function/tests -v
+
   deploy:
+    needs: test
     runs-on: ubuntu-latest
     permissions:
       contents: read
       id-token: write
+
+    env:
+      FUNCTION_APP_NAME: ${{ inputs.function_app_name || vars.AZURE_FUNCTION_APP_NAME || 'cloudcart-orders-function' }}
+      FUNCTION_RESOURCE_GROUP: ${{ vars.AZURE_FUNCTION_RESOURCE_GROUP || 'myshop-workshop-rg' }}
 
     steps:
       - uses: actions/checkout@v4
@@ -26,42 +49,89 @@ jobs:
           tenant-id: ${{ secrets.AZUREAPPSERVICE_TENANTID_68C3211BF0DF40A6A2BD8B74753029AA }}
           subscription-id: ${{ secrets.AZUREAPPSERVICE_SUBSCRIPTIONID_2204B05486DD458DBEBCC61930083576 }}
 
-      - name: Deploy Function with remote build
+      - name: Deploy Function using Publish Profile
+        if: ${{ secrets.AZURE_FUNCTIONAPP_PUBLISH_PROFILE != '' }}
         uses: Azure/functions-action@v1
         with:
-          app-name: ${{ inputs.function_app_name || 'Calebpython-function-cd' }}
+          app-name: ${{ env.FUNCTION_APP_NAME }}
           package: ./azure_function
           publish-profile: ${{ secrets.AZURE_FUNCTIONAPP_PUBLISH_PROFILE }}
           scm-do-build-during-deployment: true
           enable-oryx-build: true
 
-      - name: Connect Function to CloudCart
+      - name: Deploy Function using Azure OIDC (same resource group)
+        if: ${{ secrets.AZURE_FUNCTIONAPP_PUBLISH_PROFILE == '' }}
+        uses: Azure/functions-action@v1
+        with:
+          app-name: ${{ env.FUNCTION_APP_NAME }}
+          package: ./azure_function
+          scm-do-build-during-deployment: true
+          enable-oryx-build: true
+
+      - name: Connect Function to CloudCart and run smoke tests
         env:
-          FUNCTION_APP_NAME: ${{ inputs.function_app_name || 'Calebpython-function-cd' }}
-          FUNCTION_KEY: ${{ secrets.CLOUDCART_ORDER_FUNCTION_KEY }}
+          FUNCTION_KEY_SECRET: ${{ secrets.CLOUDCART_ORDER_FUNCTION_KEY }}
         run: |
-          if [[ -z "$FUNCTION_KEY" ]]; then
-            echo "Set the CLOUDCART_ORDER_FUNCTION_KEY repository secret before running this workflow." >&2
+          set -euo pipefail
+
+          health_url="https://${FUNCTION_APP_NAME}.azurewebsites.net/api/health"
+          function_url="https://${FUNCTION_APP_NAME}.azurewebsites.net/api/neworder"
+
+          echo "Checking Function health endpoint: $health_url"
+          health_ok=0
+          for attempt in {1..12}; do
+            status=$(curl --silent --output /tmp/fn-health.json --write-out '%{http_code}' --max-time 10 "$health_url" || true)
+            if [[ "$status" == "200" ]] && grep -q '"status"' /tmp/fn-health.json; then
+              echo "Function health check passed (HTTP $status)."
+              health_ok=1
+              break
+            fi
+            echo "Waiting for Function host to warm up (attempt $attempt, HTTP $status)..."
+            sleep 5
+          done
+          if [[ "$health_ok" -ne 1 ]]; then
+            echo "Function health endpoint did not return HTTP 200 within timeout." >&2
             exit 1
           fi
 
-          function_url="https://${FUNCTION_APP_NAME}.azurewebsites.net/api/neworder"
+          function_key="$FUNCTION_KEY_SECRET"
+          if [[ -z "$function_key" ]]; then
+            echo "CLOUDCART_ORDER_FUNCTION_KEY secret not set; fetching function key via Azure CLI from resource group '$FUNCTION_RESOURCE_GROUP'..."
+            function_key=$(az functionapp function keys list \
+              --name "$FUNCTION_APP_NAME" \
+              --resource-group "$FUNCTION_RESOURCE_GROUP" \
+              --function-name 'CloudCartNewOrder' \
+              --query default \
+              --output tsv 2>/dev/null || true)
+          fi
+
+          if [[ -z "$function_key" ]]; then
+            echo "Could not resolve the CloudCartNewOrder function key." >&2
+            echo "Either put the Function App in '$FUNCTION_RESOURCE_GROUP' (for automatic OIDC key lookup) or add the CLOUDCART_ORDER_FUNCTION_KEY repository secret." >&2
+            exit 1
+          fi
+          echo "::add-mask::$function_key"
+
           az webapp config appsettings set \
             --name 'firstwebpage-Caleb' \
             --resource-group 'myshop-workshop-rg' \
             --settings \
               "CLOUDCART_ORDER_FUNCTION_URL=$function_url" \
-              "CLOUDCART_ORDER_FUNCTION_KEY=$FUNCTION_KEY" \
+              "CLOUDCART_ORDER_FUNCTION_KEY=$function_key" \
             --output none
 
           response=$(curl --silent --show-error --fail \
-            --max-time 15 \
-            --header "x-functions-key: $FUNCTION_KEY" \
+            --max-time 20 \
+            --header "x-functions-key: $function_key" \
             --header 'Content-Type: application/json' \
-            --data '{"event_id":"cloudcart-order-1","order_id":1,"status":"Deployment test","total":0,"currency":"GBP","items":[{"name":"Deployment test","quantity":1,"unit_price":0}]}' \
+            --data '{"event_id":"cloudcart-order-1","order_id":1,"status":"Deployment test","total":104.95,"delivery_fee":0,"currency":"GBP","items":[{"name":"Deployment test","quantity":1,"unit_price":104.95,"remaining_stock":5}]}' \
             "$function_url")
           if [[ "$response" != *'"accepted": true'* && "$response" != *'"accepted":true'* ]]; then
-            echo "Function smoke test returned an unexpected response." >&2
+            echo "Function smoke test did not accept the test order." >&2
             exit 1
           fi
-          echo 'Azure Function deployed, key configured in CloudCart, and HTTP smoke test passed.'
+          if [[ "$response" != *'"receipt_number"'* ]]; then
+            echo "Function smoke test response did not include a receipt_number." >&2
+            exit 1
+          fi
+          echo 'Azure Function deployed, connected to CloudCart App Service, and health + order receipt smoke tests passed.'

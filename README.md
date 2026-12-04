@@ -44,22 +44,36 @@ Register a single-tenant Microsoft Entra application and add the exact callback 
 
 The sign-in flow uses state, nonce, PKCE, TLS-verified token requests, and Microsoft signing-key verification. Microsoft accounts are not automatically linked to a pre-existing password account with the same email; sign in first and connect the provider from **Your security**.
 
-## Azure Functions order notifications
+## Azure Functions order processing and digital receipts
 
-The optional Python Azure Function in [`azure_function/`](./azure_function/) receives a JSON notification after CloudCart has committed a demo order. It validates the order ID, total, currency, and item details, then acknowledges the event. The notification deliberately excludes customer names, email addresses, delivery addresses, and payment details. The sample does not send emails or write to another database; add those downstream actions to the function if needed.
+The Python Azure Function in [`azure_function/`](./azure_function/) exposes two HTTP endpoints:
 
-### Deploy the Function
+- `GET /api/health` (`CloudCartHealth`, anonymous) — lightweight liveness check for verifying the Function App host.
+- `POST /api/neworder` (`CloudCartNewOrder`, function-key protected) — validates the order payload after CloudCart commits a demo order, computes an idempotent digital receipt (`receipt_number`, UK 20% VAT breakdown, dispatch tier, and next-business-day dispatch estimate), flags low-stock items (`<= 3` remaining) in Azure logs, and returns JSON that CloudCart renders on `success.php`.
 
-Create a separate Linux Function App in Azure with the Python 3.12 runtime, Functions runtime version 4, and a storage account configured as `AzureWebJobsStorage`. The storage account is required by the Functions host. This repository's GitHub Actions identity does not have permission to deploy to the Function App's resource group, so the Function deployment uses its publish profile instead.
+The notification deliberately excludes customer names, email addresses, delivery addresses, and payment details.
 
-Before running the workflow, add these repository Actions secrets in **Settings → Secrets and variables → Actions**:
+### Resource group recommendation
+
+Place the Linux Python 3.12 Function App (Functions runtime v4) in the **same resource group (`myshop-workshop-rg`) and region (Switzerland North)** as the CloudCart App Service and Azure SQL Server. This keeps lifecycle management and latency optimal, and allows GitHub Actions to deploy and fetch the function key automatically via the repository's existing Azure OIDC login.
+
+### Deploy the Function with GitHub Actions
+
+[`.github/workflows/deploy-azure-function.yml`](./.github/workflows/deploy-azure-function.yml) runs automatically on pushes to `main` that modify `azure_function/**` (and can also be triggered manually via **Actions → Deploy CloudCart Azure Function → Run workflow**).
+
+1. **Optional repository variable** (**Settings → Secrets and variables → Actions → Variables**):
+   - `AZURE_FUNCTION_APP_NAME`: Set to your Azure Function App name (defaults to `cloudcart-orders-function`).
+2. **Option A — Recommended (Function App in `myshop-workshop-rg`):**
+   - No extra secrets are required. Make sure `AZURE_FUNCTIONAPP_PUBLISH_PROFILE` is unset so the workflow deploys with the existing Azure OIDC identity, automatically retrieves the `CloudCartNewOrder` function key, writes `CLOUDCART_ORDER_FUNCTION_URL` and `CLOUDCART_ORDER_FUNCTION_KEY` to `firstwebpage-Caleb`, and runs `/api/health` + `/api/neworder` smoke tests.
+3. **Option B — Function App in a different resource group:**
+   - Add these repository secrets in **Settings → Secrets and variables → Actions → Secrets**:
 
 | Secret | Where to get it |
 | --- | --- |
 | `AZURE_FUNCTIONAPP_PUBLISH_PROFILE` | Download the Function App publish profile from its Azure Portal overview page. |
-| `CLOUDCART_ORDER_FUNCTION_KEY` | Copy the `CloudCartNewOrder` function key from the Function App's **Functions → CloudCartNewOrder → Function Keys** page. |
+| `CLOUDCART_ORDER_FUNCTION_KEY` | Copy the `default` function key from **Functions → CloudCartNewOrder → Function Keys** in Azure Portal. |
 
-Never commit either value. In GitHub, open **Actions → Deploy CloudCart Azure Function → Run workflow**, keep or enter the Function App name, and run it. The workflow deploys `azure_function/` with remote build, sets `CLOUDCART_ORDER_FUNCTION_URL` and `CLOUDCART_ORDER_FUNCTION_KEY` on the CloudCart App Service, and performs a synthetic HTTP smoke test. The Function App's runtime and `AzureWebJobsStorage` must already be configured as described above; this workflow does not create or configure Azure resources. If you prefer Azure Functions Core Tools, from the `azure_function` directory:
+Never commit either value. If you prefer Azure Functions Core Tools, from the `azure_function` directory:
 
 ```powershell
 python -m venv .venv
@@ -75,7 +89,13 @@ The function endpoint is `https://<FUNCTION_APP_NAME>.azurewebsites.net/api/newo
 | `CLOUDCART_ORDER_FUNCTION_URL` | The HTTPS URL ending in `/api/neworder`. |
 | `CLOUDCART_ORDER_FUNCTION_KEY` | The function-specific key, stored as a secret App Service setting. |
 
-CloudCart sends the key in the `x-functions-key` header. Keep both values out of source control and logs. The PHP cURL extension is required for this optional integration. If the function URL is not configured, checkout behaves as before. If notification delivery fails after an order is committed, the order remains recorded, the customer sees a warning, and the failure is written to the PHP error log; checkout is not rolled back. This workshop example is best-effort and does not provide durable retries. Use an outbox/queue for production delivery guarantees, and make downstream consumers idempotent using the stable `event_id`.
+CloudCart sends the key in the `x-functions-key` header. Keep both values out of source control and logs. The PHP cURL extension is required for this optional integration. If the function URL is not configured, checkout behaves as before without the serverless receipt panel. If the function call fails after an order is committed, the order remains recorded, the customer sees a warning, and the failure is written to the PHP error log; checkout is not rolled back.
+
+To run tests locally:
+
+```powershell
+python -m unittest discover -s azure_function/tests -v
+```
 
 To run the Function locally, install Azure Functions Core Tools and start the host from `azure_function`:
 
@@ -83,7 +103,7 @@ To run the Function locally, install Azure Functions Core Tools and start the ho
 func start
 ```
 
-Set `CLOUDCART_ORDER_FUNCTION_URL` to the local `/api/neworder` endpoint and `CLOUDCART_ORDER_FUNCTION_KEY` to a local function key in the same environment as the PHP server. Then place a demo order in CloudCart and check the Functions host output for the accepted order event. Do not use real customer data for the assessment demo.
+Set `CLOUDCART_ORDER_FUNCTION_URL` to `http://127.0.0.1:7071/api/neworder` and `CLOUDCART_ORDER_FUNCTION_KEY` to a local function key in the same environment as the PHP server, then place a demo order in CloudCart to see the **Azure Function verified** digital receipt on the confirmation page. Do not use real customer data for the assessment demo.
 
 ## Security and payments
 

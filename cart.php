@@ -107,20 +107,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
         $database->commit();
         unset($_SESSION['cart']);
-        $notificationError = notify_order_function([
+        $functionResult = notify_order_function([
             'event_id' => 'cloudcart-order-' . $orderId,
             'order_id' => $orderId,
             'status' => 'Order received',
             'total' => $total,
+            'delivery_fee' => $deliveryFee,
             'currency' => 'GBP',
             'items' => array_map(static fn(array $item): array => [
                 'name' => (string) $item['product']['name'],
                 'quantity' => (int) $item['quantity'],
                 'unit_price' => (float) $item['product']['price'],
+                'remaining_stock' => max(0, (int) $item['product']['stock'] - (int) $item['quantity']),
             ], $lockedItems),
         ]);
-        if ($notificationError !== null) {
-            set_flash('warning', $notificationError);
+        if ($functionResult['receipt'] !== null) {
+            remember_order_receipt($orderId, $functionResult['receipt']);
+        }
+        if ($functionResult['error'] !== null) {
+            set_flash('warning', $functionResult['error']);
         }
         redirect('success.php?order=' . $orderId);
     }
