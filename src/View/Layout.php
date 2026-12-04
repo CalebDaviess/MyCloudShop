@@ -42,6 +42,8 @@ function site_shell_start(string $title, string $pageClass = ''): void
     $navCategories = ['Computing', 'Gaming', 'Audio', 'Wearables', 'Photography', 'Accessories', 'Home'];
     $currentMaxPrice = isset($_GET['max_price']) && is_string($_GET['max_price']) ? trim($_GET['max_price']) : '';
     $popularSearches = ['Laptop', 'Gaming Mouse', 'ANC Headphones', 'OLED Monitor', 'Smart Watch', '4K Drone', 'Keyboard', 'Charging Stand'];
+    $cssVersion = @filemtime(CLOUDCART_ROOT . '/assets/css/styles.css') ?: 1;
+    $jsVersion = @filemtime(CLOUDCART_ROOT . '/assets/js/store.js') ?: 1;
     ?>
 <!doctype html>
 <html lang="en">
@@ -50,8 +52,8 @@ function site_shell_start(string $title, string $pageClass = ''): void
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#0f172a">
     <title><?= e($title) ?> · CloudCart.co.uk</title>
-    <link rel="stylesheet" href="assets/css/styles.css">
-    <script src="assets/js/store.js" defer></script>
+    <link rel="stylesheet" href="assets/css/styles.css?v=<?= (int) $cssVersion ?>">
+    <script src="assets/js/store.js?v=<?= (int) $jsVersion ?>" defer></script>
 </head>
 <body class="store-page <?= e($pageClass) ?>">
     <a class="skip-link" href="#main-content">Skip to content</a>

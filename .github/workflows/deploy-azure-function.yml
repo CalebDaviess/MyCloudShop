@@ -71,12 +71,29 @@ jobs:
       - name: Connect Function to CloudCart and run smoke tests
         env:
           FUNCTION_KEY_SECRET: ${{ secrets.CLOUDCART_ORDER_FUNCTION_KEY }}
+          FUNCTION_HOST_OVERRIDE: ${{ vars.AZURE_FUNCTION_HOST }}
         run: |
           set -euo pipefail
 
-          health_url="https://${FUNCTION_APP_NAME}.azurewebsites.net/api/health"
-          function_url="https://${FUNCTION_APP_NAME}.azurewebsites.net/api/neworder"
+          function_host="$FUNCTION_HOST_OVERRIDE"
+          if [[ -z "$function_host" ]]; then
+            function_host=$(az functionapp show \
+              --name "$FUNCTION_APP_NAME" \
+              --resource-group "$FUNCTION_RESOURCE_GROUP" \
+              --query defaultHostName \
+              --output tsv 2>/dev/null || true)
+          fi
+          if [[ -z "$function_host" ]]; then
+            function_host="${FUNCTION_APP_NAME}.azurewebsites.net"
+          fi
+          function_host="${function_host#https://}"
+          function_host="${function_host#http://}"
+          function_host="${function_host%/}"
 
+          health_url="https://${function_host}/api/health"
+          function_url="https://${function_host}/api/neworder"
+
+          echo "Resolved Function hostname: $function_host"
           echo "Checking Function health endpoint: $health_url"
           health_ok=0
           for attempt in {1..12}; do
