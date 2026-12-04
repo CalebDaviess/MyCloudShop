@@ -35,21 +35,21 @@ document.addEventListener(
             target.dataset.fallbackApplied = '1';
             const alt = (target.alt || '').toLowerCase();
             if (alt.includes('charg') || alt.includes('qi2')) {
-                target.src = 'assets/hero-charger.svg';
+                target.src = 'assets/images/hero-charger.svg';
             } else if (alt.includes('watch')) {
-                target.src = 'assets/hero-watch.svg';
+                target.src = 'assets/images/hero-watch.svg';
             } else if (alt.includes('camera') || alt.includes('drone')) {
-                target.src = 'assets/hero-camera.svg';
+                target.src = 'assets/images/hero-camera.svg';
             } else if (alt.includes('keyboard')) {
-                target.src = 'assets/hero-keyboard.svg';
+                target.src = 'assets/images/hero-keyboard.svg';
             } else if (alt.includes('speaker')) {
-                target.src = 'assets/hero-speaker.svg';
+                target.src = 'assets/images/hero-speaker.svg';
             } else if (alt.includes('earbud')) {
-                target.src = 'assets/hero-earbuds.svg';
+                target.src = 'assets/images/hero-earbuds.svg';
             } else if (alt.includes('lamp') || alt.includes('light')) {
-                target.src = 'assets/hero-lamp.svg';
+                target.src = 'assets/images/hero-lamp.svg';
             } else {
-                target.src = 'assets/hero-headphones.svg';
+                target.src = 'assets/images/hero-headphones.svg';
             }
         }
     },
@@ -123,7 +123,7 @@ if (liveSearchWrap) {
             if (budgetSelect && budgetSelect.value) params.set('max_price', budgetSelect.value);
 
             try {
-                const response = await fetch(`search_suggest.php?${params.toString()}`, {
+                const response = await fetch(`api/search_suggest.php?${params.toString()}`, {
                     credentials: 'same-origin',
                     headers: { Accept: 'application/json' },
                     signal: activeController.signal,
@@ -242,7 +242,7 @@ const trackingStatus = document.querySelector('[data-tracking-live]');
 if (trackingStatus) {
     const refreshTracking = async () => {
         try {
-            const response = await fetch('order_status.php', {
+            const response = await fetch('api/order_status.php', {
                 credentials: 'same-origin',
                 cache: 'no-store',
                 headers: { Accept: 'application/json' },

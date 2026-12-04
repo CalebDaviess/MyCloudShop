@@ -533,7 +533,7 @@ function catalogue_image_options(): array
         'https://images.unsplash.com/photo-1507473885765-e6ed057f782c?auto=format&fit=crop&w=900&q=85' => 'Architect LED Desk Light (Photo)',
         'https://images.unsplash.com/photo-1590658268037-6bf12165a8df?auto=format&fit=crop&w=900&q=85' => 'True Wireless Earbuds (Photo)',
         'https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?auto=format&fit=crop&w=900&q=85' => 'Mirrorless Instant Camera (Photo)',
-        'assets/hero-charger.svg' => '3-in-1 Qi2 Magnetic Charging Dock (Artwork)',
+        'assets/images/hero-charger.svg' => '3-in-1 Qi2 Magnetic Charging Dock (Artwork)',
         'https://images.unsplash.com/photo-1587829741301-dc798b83add3?auto=format&fit=crop&w=900&q=85' => 'Mechanical Wireless Keyboard (Photo)',
         'https://images.unsplash.com/photo-1517336714731-489689fd1ca8?auto=format&fit=crop&w=900&q=85' => '14" Creator Pro Laptop (Photo)',
         'https://images.unsplash.com/photo-1527443224154-c4a3942d3acf?auto=format&fit=crop&w=900&q=85' => '34" UltraWide OLED Monitor (Photo)',
@@ -554,7 +554,7 @@ function is_valid_product_image(string $image): bool
     if (preg_match('#^https://images\.unsplash\.com/photo-[a-zA-Z0-9-]+(\?[a-zA-Z0-9=&_%-]+)?$#', $image) === 1) {
         return true;
     }
-    if (preg_match('#^assets/[a-zA-Z0-9._-]+\.(svg|png|jpg|jpeg|webp)$#', $image) === 1) {
+    if (preg_match('#^assets/(?:images/)?[a-zA-Z0-9._-]+\.(svg|png|jpg|jpeg|webp)$#', $image) === 1) {
         return is_file(CLOUDCART_ROOT . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $image));
     }
     return false;
@@ -562,8 +562,8 @@ function is_valid_product_image(string $image): bool
 
 function product_image_url(string $image, string $name = ''): string
 {
-    if (str_contains($image, 'photo-1586816879360-004f5b0c51e3')) {
-        return 'assets/hero-charger.svg';
+    if (str_contains($image, 'photo-1586816879360-004f5b0c51e3') || $image === 'assets/hero-charger.svg') {
+        return 'assets/images/hero-charger.svg';
     }
     $legacyMap = [
         'assets/hero-headphones.svg' => 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=900&q=85',
@@ -575,7 +575,7 @@ function product_image_url(string $image, string $name = ''): string
         'assets/hero-keyboard.svg' => 'https://images.unsplash.com/photo-1587829741301-dc798b83add3?auto=format&fit=crop&w=900&q=85',
     ];
     if (stripos($name, 'charging') !== false && isset($legacyMap[$image])) {
-        return 'assets/hero-charger.svg';
+        return 'assets/images/hero-charger.svg';
     }
     if (isset($legacyMap[$image])) {
         return $legacyMap[$image];

@@ -28,5 +28,5 @@ set_exception_handler(static function (Throwable $exception): void {
         header('Content-Type: text/html; charset=utf-8');
         header('Cache-Control: no-store');
     }
-    echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>CloudCart</title><link rel="stylesheet" href="styles.css"></head><body class="store-page"><main id="main-content" style="max-width:42rem;margin:6rem auto;padding:2rem;text-align:center;"><h1>We’ll be right back.</h1><p>CloudCart is refreshing its store connection. Please try again in a moment.</p><p><a class="button button-dark" href="home.php">Reload store</a></p></main></body></html>';
+    echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>CloudCart</title><link rel="stylesheet" href="assets/css/styles.css"></head><body class="store-page"><main id="main-content" style="max-width:42rem;margin:6rem auto;padding:2rem;text-align:center;"><h1>We’ll be right back.</h1><p>CloudCart is refreshing its store connection. Please try again in a moment.</p><p><a class="button button-dark" href="home.php">Reload store</a></p></main></body></html>';
 });

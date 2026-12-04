@@ -47,7 +47,8 @@ jobs:
           path: |
             .
             !azure_function
-            !assessemnt brif WRIT1
+            !assessment
+            !docs
             !*.pdf
             !*.pptx
 

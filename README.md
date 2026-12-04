@@ -13,8 +13,8 @@ This repository splits documentation by audience so you can jump straight to wha
 | Document | Best for | What’s inside |
 | --- | --- | --- |
 | **[README.md](./README.md)** *(this file)* | First-time visitors | What CloudCart is and how to run it locally in 2 minutes |
-| **[USER_GUIDE.md](./USER_GUIDE.md)** | Shoppers & Store Admins | Step-by-step walkthrough of searching, checkout, digital receipts, MFA, order tracking, and managing products |
-| **[DEVELOPER_SETUP.md](./DEVELOPER_SETUP.md)** | Developers & Cloud Setup | Full local & Azure configuration, environment variables, Python Azure Function setup, GitHub Actions CI/CD, testing, and security |
+| **[docs/USER_GUIDE.md](./docs/USER_GUIDE.md)** | Shoppers & Store Admins | Step-by-step walkthrough of searching, checkout, digital receipts, MFA, order tracking, and managing products |
+| **[docs/DEVELOPER_SETUP.md](./docs/DEVELOPER_SETUP.md)** | Developers & Cloud Setup | Full local & Azure configuration, environment variables, Python Azure Function setup, GitHub Actions CI/CD, testing, and security |
 
 ---
 
@@ -44,7 +44,7 @@ If `php` is not installed on Windows yet:
 - **macOS:** `brew install php`
 - **Ubuntu / Debian:** `sudo apt install php8.2-cli php8.2-sqlite3 php8.2-curl`
 
-*(See [DEVELOPER_SETUP.md](./DEVELOPER_SETUP.md) for detailed `php.ini` instructions.)*
+*(See [docs/DEVELOPER_SETUP.md](./docs/DEVELOPER_SETUP.md) for detailed `php.ini` instructions.)*
 
 ### 2. Start the local server
 
@@ -80,5 +80,5 @@ Press **`Ctrl + C`** in the terminal whenever you want to stop the server.
 
 ## Next Steps
 
-- **Want to explore the store as a shopper or admin?** Read **[USER_GUIDE.md](./USER_GUIDE.md)**.
-- **Want to configure Azure, deploy with GitHub Actions, or run the Python Function locally?** Read **[DEVELOPER_SETUP.md](./DEVELOPER_SETUP.md)**.
+- **Want to explore the store as a shopper or admin?** Read **[docs/USER_GUIDE.md](./docs/USER_GUIDE.md)**.
+- **Want to configure Azure, deploy with GitHub Actions, or run the Python Function locally?** Read **[docs/DEVELOPER_SETUP.md](./docs/DEVELOPER_SETUP.md)**.

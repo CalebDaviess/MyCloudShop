@@ -50,8 +50,8 @@ function site_shell_start(string $title, string $pageClass = ''): void
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#0f172a">
     <title><?= e($title) ?> · CloudCart.co.uk</title>
-    <link rel="stylesheet" href="styles.css">
-    <script src="store.js" defer></script>
+    <link rel="stylesheet" href="assets/css/styles.css">
+    <script src="assets/js/store.js" defer></script>
 </head>
 <body class="store-page <?= e($pageClass) ?>">
     <a class="skip-link" href="#main-content">Skip to content</a>

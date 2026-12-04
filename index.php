@@ -155,7 +155,7 @@ site_shell_start('UK Tech, Computing, Gaming & Audio', 'home-page');
                         <span>Titanium Watches</span>
                     </a>
                     <a href="home.php?category=Accessories#shop">
-                        <img src="assets/hero-charger.svg" alt="Qi2 Fast Chargers" loading="lazy">
+                        <img src="assets/images/hero-charger.svg" alt="Qi2 Fast Chargers" loading="lazy">
                         <span>Qi2 Charging</span>
                     </a>
                 </div>

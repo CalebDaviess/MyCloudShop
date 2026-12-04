@@ -2,7 +2,7 @@
 
 This guide covers the codebase architecture, local development (PHP + SQLite/SQL Server + Python Azure Function), automated tests, Azure cloud configuration, and GitHub Actions CI/CD workflows.
 
-For a quick local launch, see [README.md](./README.md). For shopper and admin usage, see [USER_GUIDE.md](./USER_GUIDE.md).
+For a quick local launch, see [README.md](../README.md). For shopper and admin usage, see [USER_GUIDE.md](./USER_GUIDE.md).
 
 ---
 
@@ -18,7 +18,7 @@ flowchart LR
     WebApp -.->|"Optional OAuth2 / OIDC"| Entra["Microsoft Entra ID"]
 ```
 
-- **Frontend & Storefront Tier:** PHP 8.2 web app (`index.php`, `home.php`, `product.php`, `cart.php`, `success.php`, `account.php`, `admin.php`, `search_suggest.php`, `order_status.php`).
+- **Frontend & Storefront Tier:** PHP 8.2 web app (`index.php`, `home.php`, `product.php`, `cart.php`, `success.php`, `account.php`, `admin.php`) plus JSON endpoints under `api/` (`api/search_suggest.php`, `api/order_status.php`) and static assets under `assets/{css,js,images}/`.
 - **Data Tier:** Dual-driver `ShopDatabase` class (`src/Database/ShopDatabase.php`) using `sqlsrv` for Azure SQL in production and automatically falling back to local SQLite (`pdo_sqlite`) when no SQL Server credentials are configured.
 - **Serverless Processing Tier:** Python 3.12 Azure Function (`azure_function/function_app.py`) exposing `GET /api/health` and `POST /api/neworder` for idempotent receipt generation, UK VAT & dispatch calculation, and low-stock alerting.
 
@@ -32,7 +32,10 @@ flowchart LR
 | `index.php` / `home.php` / `index.html` | Storefront entry points (`index.html` redirects to `home.php` to avoid App Service Nginx `/index.php` routing quirks) |
 | `product.php`, `cart.php`, `success.php` | Product detail, basket + transactional checkout, and order confirmation + digital receipt view |
 | `account.php`, `admin.php`, `login.php`, `register.php`, `oauth.php` | Customer account/MFA, store admin studio, authentication, and Microsoft Entra ID callback |
-| `search_suggest.php`, `order_status.php` | JSON endpoints for live header search suggestions and live order-tracking polling |
+| `api/` | JSON endpoints for live header search suggestions (`search_suggest.php`) and order-tracking polling (`order_status.php`) |
+| `assets/` | Static frontend files split into `css/styles.css`, `js/store.js`, and `images/hero-*.svg` |
+| `assessment/` | DAT6007 assessment briefs and presentation slides (excluded from Azure deployment) |
+| `docs/` | User guide (`USER_GUIDE.md`) and developer setup guide (`DEVELOPER_SETUP.md`) |
 | `src/Bootstrap/` | Environment helper (`env.php`), session/Redis config (`session.php`), security headers (`headers.php`) |
 | `src/Commerce/` | Smart search & catalogue helpers (`catalogue.php`), bag totals (`cart.php`), Azure Function client (`orders.php`) |
 | `src/Database/ShopDatabase.php` | Dual SQL Server / SQLite database wrapper, auto-schema creation, and idempotent 16-product seeder |
@@ -113,7 +116,7 @@ $env:DB_PASSWORD = "<your-db-password>"
 php -S 127.0.0.1:8000
 ```
 
-To pre-provision Azure SQL tables manually instead of relying on first-boot schema creation, run [`database/schema.sql`](./database/schema.sql).
+To pre-provision Azure SQL tables manually instead of relying on first-boot schema creation, run [`database/schema.sql`](../database/schema.sql).
 
 ### D. Run & test the Python Azure Function locally
 
@@ -182,11 +185,11 @@ Keep all CloudCart resources in one resource group and region for clean lifecycl
 
 ### GitHub Actions Workflows
 
-1. **PHP Storefront — [`.github/workflows/main_firstwebpage-caleb.yml`](./.github/workflows/main_firstwebpage-caleb.yml)**
+1. **PHP Storefront — [`.github/workflows/main_firstwebpage-caleb.yml`](../.github/workflows/main_firstwebpage-caleb.yml)**
    - Triggers on push to `main` or manual dispatch.
-   - Lints every `.php` file with `php -l`, packages the storefront (excluding `azure_function/`, PDFs, and slides), configures PHP 8.2 + `startup.sh`, deploys to `firstwebpage-Caleb`, and verifies HTTP 200 on `/home.php`.
+   - Lints every `.php` file with `php -l`, packages the storefront (excluding `azure_function/`, `assessment/`, `docs/`, PDFs, and slides), configures PHP 8.2 + `startup.sh`, deploys to `firstwebpage-Caleb`, and verifies HTTP 200 on `/home.php`.
 
-2. **Python Azure Function — [`.github/workflows/deploy-azure-function.yml`](./.github/workflows/deploy-azure-function.yml)**
+2. **Python Azure Function — [`.github/workflows/deploy-azure-function.yml`](../.github/workflows/deploy-azure-function.yml)**
    - Triggers automatically on pushes to `main` modifying `azure_function/**` or the workflow file, plus manual `workflow_dispatch`.
    - Runs `python -m unittest discover -s azure_function/tests -v`.
    - Deploys `./azure_function` with remote Oryx build to `cloudcart-orders-function` (overrideable via GitHub variable `AZURE_FUNCTION_APP_NAME`):
@@ -202,4 +205,4 @@ Keep all CloudCart resources in one resource group and region for clean lifecycl
 - **MFA & OAuth:** TOTP MFA implements RFC 6238; Entra ID sign-in uses `state`, `nonce`, PKCE, and Microsoft signing-key verification without auto-linking unverified existing password accounts.
 - **Transactional Stock Integrity:** Checkout uses `WITH (UPDLOCK, ROWLOCK)` on Azure SQL (and `BEGIN IMMEDIATE` on SQLite) with deterministic product-ID ordering to prevent overselling and deadlocks.
 - **PII Minimization:** The JSON payload sent to `POST /api/neworder` contains only order ID, event ID, status, GBP totals, and item names/quantities/remaining stock — never customer names, emails, or addresses.
-- **Scaling:** For multi-instance horizontal autoscale, pair an autoscale-capable App Service Plan with Azure Cache for Redis (`REDIS_HOST`, `REDIS_PORT`, `REDIS_PASSWORD`, `REDIS_TLS=1`) and Azure Front Door for static asset caching (`/assets/*`, `styles.css`, `store.js`) while keeping dynamic pages uncached (`Cache-Control: no-store`). Note that if the PHP `redis` extension is unavailable, `session.php` logs an error and falls back to file-based sessions.
+- **Scaling:** For multi-instance horizontal autoscale, pair an autoscale-capable App Service Plan with Azure Cache for Redis (`REDIS_HOST`, `REDIS_PORT`, `REDIS_PASSWORD`, `REDIS_TLS=1`) and Azure Front Door for static asset caching (`/assets/*`) while keeping dynamic pages uncached (`Cache-Control: no-store`). Note that if the PHP `redis` extension is unavailable, `session.php` logs an error and falls back to file-based sessions.

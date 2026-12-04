@@ -83,7 +83,7 @@ Open **Returns & Orders** (`account.php#orders-title`) to view all recent orders
 3. **On its way**
 4. **Delivered**
 
-This page automatically polls `/order_status.php` every **20 seconds** and updates progress live without requiring a page reload.
+This page automatically polls `api/order_status.php` every **20 seconds** and updates progress live without requiring a page reload.
 
 ---
 
