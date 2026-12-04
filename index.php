@@ -371,27 +371,4 @@ site_shell_start('UK Tech, Computing, Gaming & Audio', 'home-page');
             </div>
         <?php endif; ?>
     </section>
-
-    <section class="story-section" id="story" aria-labelledby="story-title">
-        <div class="story-copy">
-            <p class="section-eyebrow">CLOUD-NATIVE COMMERCE ARCHITECTURE</p>
-            <h2 id="story-title">Built for speed.<br><span>Backed by Azure.</span></h2>
-            <p>CloudCart combines real-time inventory locking in Azure SQL, serverless order notifications via Python Azure Functions, and TOTP multi-factor security — engineered for instant, reliable tech shopping.</p>
-            <div class="story-pillars">
-                <div>
-                    <strong>⚡ Instant Dispatch</strong>
-                    <span>Free Next-Day UK delivery on orders over £100</span>
-                </div>
-                <div>
-                    <strong>🔒 Bank-Grade Security</strong>
-                    <span>Argon2id hashing, CSRF protection &amp; RFC 6238 MFA</span>
-                </div>
-            </div>
-            <a class="button button-amber" href="#shop">Browse the Full Catalogue →</a>
-        </div>
-        <div class="story-art">
-            <img src="https://images.unsplash.com/photo-1527443224154-c4a3942d3acf?auto=format&fit=crop&w=1000&q=85" alt="UltraWide OLED monitor and pro creator desk setup" loading="lazy">
-            <span class="story-note">✓ Verified UK Stock · 2-Year Warranty Included</span>
-        </div>
-    </section>
 <?php site_shell_end(); ?>

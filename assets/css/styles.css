@@ -1798,44 +1798,85 @@ body {
 }
 
 .button-amber,
-.button-add-amber {
+.button-add-amber,
+.store-page a.button-amber,
+.store-page a.button-add-amber {
     background: var(--amber);
     border-color: #fcd200;
     color: #0f1111;
 }
 
 .button-amber:hover,
-.button-add-amber:hover {
+.button-add-amber:hover,
+.store-page a.button-amber:hover,
+.store-page a.button-add-amber:hover {
     background: var(--amber-hover);
+    color: #0f1111;
 }
 
-.button-dark {
+.button-dark,
+.store-page a.button-dark {
     background: var(--navy-dark);
-    color: #fff;
+    color: #ffffff;
 }
 
-.button-dark:hover {
+.button-dark:hover,
+.store-page a.button-dark:hover {
     background: var(--navy-sub);
+    color: #ffffff;
 }
 
-.button-light {
+.button-light,
+.store-page a.button-light {
     background: #fff;
     border-color: #cbd5e1;
     color: #0f172a;
 }
 
-.button-light:hover {
+.button-light:hover,
+.store-page a.button-light:hover {
     background: #f1f5f9;
+    color: #0f172a;
 }
 
-.button-glass {
+.button-glass,
+.store-page a.button-glass {
     background: rgba(255, 255, 255, 0.14);
     border-color: rgba(255, 255, 255, 0.35);
-    color: #fff;
+    color: #ffffff;
 }
 
-.button-glass:hover {
+.button-glass:hover,
+.store-page a.button-glass:hover {
     background: rgba(255, 255, 255, 0.24);
+    color: #ffffff;
+}
+
+.store-page a.category-chip.is-selected {
+    color: #ffffff;
+}
+
+.store-page a.text-link,
+.store-page a.continue-link,
+.store-page a.bento-link,
+.store-page a.detail-brand-link,
+.store-page a.search-dropdown-all {
+    color: var(--prime-blue);
+}
+
+.store-page a.filter-reset {
+    color: var(--deal-red);
+}
+
+.store-page a.button-details-ghost,
+.store-page a.wishlist-button,
+.store-page a.skip-link,
+.store-page .showcase-price-box a {
+    color: #0f172a;
+}
+
+.store-page a.footer-back-top {
+    color: #ffffff;
 }
 
 .button-sm {
@@ -2645,6 +2686,49 @@ body {
     font-weight: 400;
 }
 
+.address-fieldset {
+    border: 0;
+    margin: 0 0 14px;
+    padding: 0;
+}
+
+.address-fieldset legend {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink);
+    margin-bottom: 8px;
+}
+
+.address-fields-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.address-fields-grid .form-field {
+    margin-bottom: 0;
+}
+
+.address-fields-grid .address-field-full {
+    grid-column: 1 / -1;
+}
+
+.checkout-register {
+    display: block;
+    margin-top: 12px;
+    text-align: center;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--prime-blue);
+}
+
+.checkout-legal,
+.checkout-reassurance {
+    margin: 12px 0 0;
+    font-size: 12px;
+    color: var(--muted);
+}
+
 .demo-payment {
     display: flex;
     align-items: center;
@@ -3174,6 +3258,7 @@ body {
     .product-grid,
     .recommendation-row,
     .story-pillars,
+    .address-fields-grid,
     .admin-product-form,
     .admin-edit-form {
         grid-template-columns: 1fr;

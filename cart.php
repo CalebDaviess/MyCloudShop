@@ -40,9 +40,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($action === 'checkout') {
         $user = require_user();
         $deliveryName = trim(post_string('delivery_name'));
-        $deliveryAddress = trim(post_string('delivery_address'));
+        $deliveryHouse = trim(post_string('delivery_house'));
+        $deliveryStreet = trim(post_string('delivery_street'));
+        $deliveryCity = trim(post_string('delivery_city'));
+        $deliveryPostcode = strtoupper(trim(post_string('delivery_postcode')));
+
+        if ($deliveryHouse !== '' || $deliveryStreet !== '' || $deliveryCity !== '' || $deliveryPostcode !== '') {
+            if (
+                $deliveryHouse === '' || strlen($deliveryHouse) > 60
+                || $deliveryStreet === '' || strlen($deliveryStreet) > 100
+                || $deliveryCity === '' || strlen($deliveryCity) > 80
+                || $deliveryPostcode === '' || strlen($deliveryPostcode) < 4 || strlen($deliveryPostcode) > 12
+            ) {
+                set_flash('error', 'Please fill in your house number/name, street, city, and postcode.');
+                redirect('cart.php#checkout');
+            }
+            $deliveryAddress = implode(', ', [$deliveryHouse, $deliveryStreet, $deliveryCity, $deliveryPostcode]);
+        } else {
+            $deliveryAddress = trim(post_string('delivery_address'));
+        }
+
         if ($deliveryName === '' || strlen($deliveryName) > 120 || $deliveryAddress === '' || strlen($deliveryAddress) > 300) {
-            set_flash('error', 'Add a name and delivery address to complete your demo order.');
+            set_flash('error', 'Add your name and full delivery address to complete your demo order.');
             redirect('cart.php#checkout');
         }
         $items = cart_items();
@@ -212,10 +231,27 @@ site_shell_start('Your bag', 'cart-page');
                             <span>Name for delivery</span>
                             <input name="delivery_name" type="text" autocomplete="name" maxlength="120" value="<?= e(current_user()['name']) ?>" required>
                         </label>
-                        <label class="form-field">
-                            <span>Delivery address</span>
-                            <textarea name="delivery_address" autocomplete="street-address" rows="3" maxlength="300" required placeholder="House number, street, town and postcode"></textarea>
-                        </label>
+                        <fieldset class="address-fieldset">
+                            <legend>Delivery address</legend>
+                            <div class="address-fields-grid">
+                                <label class="form-field address-field-full">
+                                    <span>House number or name</span>
+                                    <input name="delivery_house" type="text" autocomplete="address-line1" maxlength="60" required placeholder="e.g. 42 or Rose Cottage">
+                                </label>
+                                <label class="form-field address-field-full">
+                                    <span>Street</span>
+                                    <input name="delivery_street" type="text" autocomplete="address-line2" maxlength="100" required placeholder="e.g. Western Avenue">
+                                </label>
+                                <label class="form-field">
+                                    <span>City / Town</span>
+                                    <input name="delivery_city" type="text" autocomplete="address-level2" maxlength="80" required placeholder="e.g. Cardiff">
+                                </label>
+                                <label class="form-field">
+                                    <span>Postcode</span>
+                                    <input name="delivery_postcode" type="text" autocomplete="postal-code" minlength="4" maxlength="12" required placeholder="e.g. CF5 2YB">
+                                </label>
+                            </div>
+                        </fieldset>
                         <div class="demo-payment">
                             <span class="demo-payment-icon" aria-hidden="true">✓</span>
                             <span><strong>Demo payment</strong><small>No card details. No money taken.</small></span>
