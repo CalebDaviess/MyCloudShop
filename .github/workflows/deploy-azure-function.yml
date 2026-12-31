@@ -50,6 +50,37 @@ jobs:
           tenant-id: ${{ secrets.AZUREAPPSERVICE_TENANTID_68C3211BF0DF40A6A2BD8B74753029AA }}
           subscription-id: ${{ secrets.AZUREAPPSERVICE_SUBSCRIPTIONID_2204B05486DD458DBEBCC61930083576 }}
 
+      - name: Resolve existing Function App
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          app_name="$FUNCTION_APP_NAME"
+          resource_group="$FUNCTION_RESOURCE_GROUP"
+
+          app_resource_group=$(az functionapp show \
+            --name "$app_name" \
+            --resource-group "$resource_group" \
+            --query resourceGroup \
+            --output tsv 2>/dev/null || true)
+
+          if [[ -z "$app_resource_group" ]]; then
+            app_resource_group=$(az resource list \
+              --resource-type Microsoft.Web/sites \
+              --query "[?name=='$app_name' && kind contains 'functionapp'].resourceGroup | [0]" \
+              --output tsv 2>/dev/null || true)
+          fi
+
+          if [[ -z "$app_resource_group" ]]; then
+            echo "Function App '$app_name' was not found in the subscription used by azure/login." >&2
+            echo "Verify that it exists and that the OIDC service principal has access to it." >&2
+            exit 1
+          fi
+
+          echo "Resolved Function App '$app_name' in resource group '$app_resource_group'."
+          echo "FUNCTION_APP_NAME=$app_name" >> "$GITHUB_ENV"
+          echo "FUNCTION_RESOURCE_GROUP=$app_resource_group" >> "$GITHUB_ENV"
+
       - name: Deploy Function using Publish Profile
         if: env.PUBLISH_PROFILE != ''
         uses: Azure/functions-action@v1
