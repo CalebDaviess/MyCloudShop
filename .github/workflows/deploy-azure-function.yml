@@ -90,8 +90,8 @@ jobs:
           app-name: ${{ env.FUNCTION_APP_NAME }}
           package: ./azure_function
           publish-profile: ${{ env.PUBLISH_PROFILE }}
-          scm-do-build-during-deployment: true
-          enable-oryx-build: true
+          sku: flexconsumption
+          remote-build: true
 
       - name: Deploy Function using Azure OIDC (same resource group)
         if: env.PUBLISH_PROFILE == ''
@@ -99,8 +99,8 @@ jobs:
         with:
           app-name: ${{ env.FUNCTION_APP_NAME }}
           package: ./azure_function
-          scm-do-build-during-deployment: true
-          enable-oryx-build: true
+          sku: flexconsumption
+          remote-build: true
 
       - name: Connect Function to CloudCart and run smoke tests
         env:
