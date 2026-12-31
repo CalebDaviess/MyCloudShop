@@ -44,6 +44,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Login to Azure
+        if: env.PUBLISH_PROFILE == ''
         uses: azure/login@v2
         with:
           client-id: ${{ secrets.AZUREAPPSERVICE_CLIENTID_0A87DAD93FD543B8A44603950A8F535A }}
@@ -51,6 +52,7 @@ jobs:
           subscription-id: ab5f3dd6-3773-488a-9335-b715aad04f72
 
       - name: Resolve existing Function App
+        if: env.PUBLISH_PROFILE == ''
         shell: bash
         run: |
           set -euo pipefail
@@ -104,6 +106,7 @@ jobs:
         env:
           FUNCTION_KEY_SECRET: ${{ secrets.CLOUDCART_ORDER_FUNCTION_KEY }}
           FUNCTION_HOST_OVERRIDE: ${{ vars.AZURE_FUNCTION_HOST }}
+          PUBLISH_PROFILE: ${{ secrets.AZURE_FUNCTIONAPP_PUBLISH_PROFILE }}
         run: |
           set -euo pipefail
 
@@ -161,13 +164,15 @@ jobs:
           fi
           echo "::add-mask::$function_key"
 
-          az webapp config appsettings set \
-            --name 'firstwebpage-Caleb' \
-            --resource-group 'myshop-workshop-rg' \
-            --settings \
-              "CLOUDCART_ORDER_FUNCTION_URL=$function_url" \
-              "CLOUDCART_ORDER_FUNCTION_KEY=$function_key" \
-            --output none
+          if [[ -z "$PUBLISH_PROFILE" ]]; then
+            az webapp config appsettings set \
+              --name 'firstwebpage-Caleb' \
+              --resource-group 'myshop-workshop-rg' \
+              --settings \
+                "CLOUDCART_ORDER_FUNCTION_URL=$function_url" \
+                "CLOUDCART_ORDER_FUNCTION_KEY=$function_key" \
+              --output none
+          fi
 
           response=$(curl --silent --show-error --fail \
             --max-time 20 \
