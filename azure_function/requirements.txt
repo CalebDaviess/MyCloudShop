@@ -1,1 +1,2 @@
 azure-functions>=1.18.0,<2.0.0
+# Azure Functions runtime dependency>=1.18.0,<2.0.0
